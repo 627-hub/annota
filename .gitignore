@@ -13,9 +13,9 @@ node_modules/
 build/
 *.zip
 # build.py 产物不入库（CI 与 cloudbase/publish.sh 每次自建，避免反复提交）：
-# dist/ 全目录（annotate*.js + version.json + .buildtime/.syncurl）、VERSION 计数器、app/extension/core.js
+# dist/ 全目录（annotate*.js + version.json + .buildtime/.syncurl）、app/extension/core.js
+# 注意：VERSION 入库——它是 userscript US_VER 计数器，只在 release 时由 CI 递增回写（与 Release 挂钩）
 dist/
-VERSION
 app/extension/core.js
 
 # 本地数据 / 标注产物（含用户标注，勿入库）

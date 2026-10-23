@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 末尾要把 VERSION bump 回写 main，需完整历史做 rebase
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
@@ -35,7 +37,8 @@ jobs:
           if tag != f"v{version}":
               sys.exit(f"tag {tag} does not match app version v{version}")
           PY
-          python build.py
+          # 发布模式：US_VER 计数器 +1（与 Release 挂钩，本地/CI 验证构建不消耗版本号）
+          ANNOTA_RELEASE=1 python build.py
       - name: Guard browser-shell contract
         run: node dev/check-shell-drift.mjs
       - name: Guard Tauri command permissions
@@ -44,7 +47,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          cp dist/*.user.js release-assets/
+          cp dist/*.user.js dist/version.json release-assets/
           (cd app/extension && zip -q -r "../../release-assets/annota-extension-${RELEASE_TAG}.zip" manifest.json background.js core.js)
       - uses: actions/upload-artifact@v4
         with:
@@ -52,6 +55,20 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
           retention-days: 5
+      - name: Commit VERSION bump back to main
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION
+          if git diff --cached --quiet; then
+            echo "VERSION unchanged, skip commit"
+            exit 0
+          fi
+          git commit -m "chore(release): bump userscript VERSION after ${RELEASE_TAG}"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
 
   desktop:
     name: Build ${{ matrix.name }}
@@ -219,6 +236,30 @@ jobs:
           generate_release_notes: true
           tag_name: ${{ env.RELEASE_TAG }}
           files: release-assets/*
+      # 把 userscript / version.json / latest.json 推到 dist 分支，作为 jsDelivr 分发源
+      # （@updateURL 与桌面端 updater 的国内可达镜像都指向 cdn.jsdelivr.net/gh/627-hub/annota@dist）
+      - name: Publish userscripts to dist branch (jsDelivr)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 孤儿提交 + 强推：dist 分支只保留 5 个分发文件，构建产物不在历史里堆积
+          git checkout --orphan dist-publish
+          git rm -rf . --quiet
+          cp release-assets/annotate.user.js \
+             release-assets/annotate.gm.user.js \
+             release-assets/annotate.view.user.js \
+             release-assets/version.json \
+             release-assets/latest.json .
+          git add -A
+          git commit -m "dist: ${RELEASE_TAG}"
+          git push --force origin HEAD:dist
+          # jsDelivr 的分支缓存最长 12h，主动刷新一次，避免用户等半天才看到新版
+          for f in annotate.user.js annotate.gm.user.js annotate.view.user.js version.json latest.json; do
+            curl -fsS "https://purge.jsdelivr.net/gh/627-hub/annota@dist/$f" >/dev/null \
+              && echo "purged: $f" || echo "::warning::purge failed: $f"
+          done
       # 把 latest.json 推到 CloudBase 静态托管（应用内 updater 的 endpoint）
       # 条件：配置了 TCB_ENV secret（用 job 级 env 判断，避免 step env 自引用）
       - name: Publish updater manifest to CloudBase

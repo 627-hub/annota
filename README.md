@@ -25,8 +25,8 @@
 ### 📱 油猴脚本（任意浏览器，含手机 · 装一次自动更新）
 用 Tampermonkey / Violentmonkey（Apple 端用免费的 Userscripts）打开下面链接即安装：
 
-- 电脑编辑端 → **[安装 annotate.user.js](https://tencentcloudtest-d2eg4lu85c76fb0-1414056833.tcloudbaseapp.com/annotate.user.js)**
-- 手机观看端（只读，打开即同步）→ **[安装 annotate.view.user.js](https://tencentcloudtest-d2eg4lu85c76fb0-1414056833.tcloudbaseapp.com/annotate.view.user.js)**
+- 电脑编辑端 → **[安装 annotate.user.js](https://cdn.jsdelivr.net/gh/627-hub/annota@dist/annotate.user.js)**
+- 手机观看端（只读，打开即同步）→ **[安装 annotate.view.user.js](https://cdn.jsdelivr.net/gh/627-hub/annota@dist/annotate.view.user.js)**
 
 ## 它能做什么
 

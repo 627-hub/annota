@@ -16,10 +16,12 @@ VERSION_PATH = os.path.join(HERE, "VERSION")
 BUILD_TIME_PATH = os.path.join(DIST, ".buildtime")
 
 # 发布基址：脚本自更新（@updateURL/@downloadURL）与版本探测都指向它。
-# 默认 = CloudBase 静态托管域名；本地/分支发布可用 ANNOTA_DIST_BASE 覆盖。
-DIST_BASE = os.environ.get("ANNOTA_DIST_BASE", "https://tencentcloudtest-d2eg4lu85c76fb0-1414056833.tcloudbaseapp.com").rstrip("/")
+# 默认 = jsDelivr 上的 dist 分支（国内可达、零成本、随 Release 自动更新）；
+# 本地/分支发布可用 ANNOTA_DIST_BASE 覆盖（旧 CloudBase 静态托管仍可作兜底）。
+DIST_BASE = os.environ.get("ANNOTA_DIST_BASE", "https://cdn.jsdelivr.net/gh/627-hub/annota@dist").rstrip("/")
 
-# US_VER（userscript 版本）每次构建递增：管理器据此判断「有新版」。
+# US_VER（userscript 版本）每次**发布**递增（ANNOTA_RELEASE=1）：管理器据此判断「有新版」。
+# 本地/CI 验证构建只读不写，不消耗版本号——计数器与 Release 挂钩，每次 release +1。
 # BUILD_VER（构建号）时间戳：内容真变了才 +1，供脚本内「版本探测」比对（避免无意义重建触发提示）。
 BASE_VERSION = "0.1.0"
 
@@ -88,16 +90,23 @@ def read_pk():
 
 
 def bump_version():
-    """每次构建递增 US_VER（patch 位）；返回 "BASE.<n>"。"""
+    """US_VER 计数器（0.1.0.N）。仅 ANNOTA_RELEASE=1 时 +1 写回；否则只读不写。
+    返回 "BASE.<n>"。发布模式幂等基础：CI 从仓库 VERSION 读值递增，回写失败则重跑得同值。"""
     n = 0
-    if os.path.exists(VERSION_PATH):
+    exists = os.path.exists(VERSION_PATH)
+    if exists:
         try:
             n = int(open(VERSION_PATH, encoding="utf-8").read().strip())
         except (OSError, ValueError):
             n = 0
-    n += 1
-    with open(VERSION_PATH, "w", encoding="utf-8") as f:
-        f.write("%d\n" % n)
+    release = os.environ.get("ANNOTA_RELEASE") == "1"
+    if release:
+        n += 1
+    if n == 0:
+        n = 1  # 文件缺失/损坏兜底，避免 0.1.0.0
+    if release or not exists:
+        with open(VERSION_PATH, "w", encoding="utf-8") as f:
+            f.write("%d\n" % n)
     return "%s.%d" % (BASE_VERSION, n)
 
 
