@@ -8,6 +8,15 @@
 
 ![在视频画面上标注一个词](docs/assets/demo-annotation.png)
 
+<p align="center">
+  <a href="docs/assets/promo/annota-promo-20s.mp4">
+    <img src="docs/assets/promo/poster.jpg" width="70%" alt="Annota 20 秒演示片" />
+  </a>
+  <br />
+  <a href="docs/assets/promo/annota-promo-20s.mp4"><b>▶ 看 20 秒演示片</b></a>
+  &nbsp;·&nbsp; <sub>1080p / 纯音乐 / 片尾含音乐署名</sub>
+</p>
+
 ## 下载 / 安装
 
 ### 🖥️ 桌面版（推荐，自带自动更新）
